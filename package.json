@@ -2,9 +2,9 @@
   "name": "cine-supporteur",
   "version": "1.0.0",
   "description": "ciné-supporteur.com — Watch Party en groupe (Films & Matchs en temps réel)",
-  "main": "server/server.js",
+  "main": "server.js",
   "scripts": {
-    "start": "node server/server.js"
+    "start": "node server.js"
   },
   "engines": {
     "node": ">=18"
