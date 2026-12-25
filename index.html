@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ciné-supporteur.com — Regardez films & matchs ensemble en direct</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="stylesheet" href="styles.css?v=5" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand" id="btnHomeBrand" title="Retour à l'accueil">
+      <div class="brand-mark brand-logo-wrap">
+        <img src="logo.png" alt="Logo ciné-supporteur.com" class="brand-logo" />
+      </div>
+      <div class="brand-text">
+        <strong>ciné-supporteur.com</strong>
+        <span>Films & Matchs en groupe • Temps réel</span>
+      </div>
+    </div>
+
+    <nav class="topbar-nav">
+      <button class="btn btn-ghost btn-sm" id="navHome">Accueil</button>
+      <button class="btn btn-ghost btn-sm" id="navPublicRooms">Rooms publiques</button>
+      <button class="btn btn-ghost btn-sm" id="navCatalog">Films & Matchs</button>
+      <button class="btn btn-ghost btn-sm" id="navInfo">Plateformes & DRM</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <span id="serverStatusBadge" class="badge badge-cine" title="Statut du serveur temps réel">🟡 Mode local</span>
+      <button class="btn btn-primary btn-sm" id="btnOpenCreate">+ Créer une room</button>
+      <div id="authArea"></div>
+    </div>
+  </header>
+
+  <!-- HOME VIEW -->
+  <main id="homeView" class="container">
+    <section class="hero">
+      <div>
+        <span class="badge badge-live">EN DIRECT • WATCH PARTY MULTI-ÉCRANS</span>
+        <h1>Regardez vos matchs et films ensemble, même à distance.</h1>
+        <p>
+          Créez un salon public ou privé, invitez vos amis, votre famille ou votre moitié,
+          et échangez en audio/vidéo sur un écran partagé en direct.
+          Une fois le film ou le match terminé, la room est automatiquement détruite.
+        </p>
+        <div class="hero-cta">
+          <button class="btn btn-primary" id="heroCreateBtn">Créer une room maintenant</button>
+          <button class="btn btn-gold" id="heroQuickMatch">Tester un match en direct</button>
+          <button class="btn" id="heroQuickFilm">Tester une soirée ciné</button>
+        </div>
+        <div class="hero-stats">
+          <div><strong>28 caméras</strong>Affichage max sur PC</div>
+          <div><strong>4 caméras</strong>Affichage max mobile / tablette</div>
+          <div><strong>Auto-activation</strong>Caméra activée à la parole</div>
+          <div><strong>Auto-destruction</strong>Room supprimée en fin de séance</div>
+        </div>
+      </div>
+
+      <div class="hero-side">
+        <div class="panel-card">
+          <h3>🔒 Rejoindre une room privée</h3>
+          <div class="form-hint">Saisissez le code d’invitation fourni par l’administrateur (ex. de démo : <strong>LOVE26</strong>).</div>
+          <div class="join-code-row">
+            <input class="input" id="joinCodeInput" type="text" placeholder="Ex : LOVE26" maxlength="180" />
+            <button class="btn btn-gold" id="btnJoinPrivate">Rejoindre</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>⚡ Comment ça marche ?</h3>
+          <div class="form-hint" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+            <span>1. Créez une room publique ou privée et partagez le lien ou le code.</span>
+            <span>2. Lancez une vidéo, YouTube, un partage d’écran ou le Mode Synchro (Netflix, Disney+, Prime, beIN, Sky).</span>
+            <span>3. Regardez ensemble avec micro, caméra auto-activée à la parole et chat en direct.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PUBLIC ROOMS -->
+    <section id="sectionRooms">
+      <div class="section-head">
+        <h2>Rooms publiques en direct <span id="roomsCount" class="badge badge-ok">0</span></h2>
+        <div class="filter-pills" id="roomFilterPills">
+          <button class="pill active" data-filter="all">Toutes</button>
+          <button class="pill" data-filter="match">Matchs</button>
+          <button class="pill" data-filter="film">Films</button>
+          <button class="pill" data-filter="private">Mes codes privés</button>
+        </div>
+      </div>
+      <div id="roomsGrid" class="rooms-grid"></div>
+    </section>
+
+    <!-- CATALOG -->
+    <section id="sectionCatalog">
+      <div class="section-head">
+        <h2>Films & Matchs disponibles</h2>
+        <div class="filter-pills" id="catalogFilterPills">
+          <button class="pill active" data-filter="all">Tout</button>
+          <button class="pill" data-filter="netflix">Netflix</button>
+          <button class="pill" data-filter="disney">Disney+</button>
+          <button class="pill" data-filter="prime">Amazon Prime</button>
+          <button class="pill" data-filter="bein">beIN Sports</button>
+          <button class="pill" data-filter="sky">Sky Sports</button>
+        </div>
+      </div>
+      <div id="catalogGrid" class="catalog-grid"></div>
+    </section>
+  </main>
+
+  <!-- WATCH ROOM VIEW -->
+  <section id="roomView" class="room-view hidden">
+    <div class="room-header">
+      <div class="room-header-left">
+        <button class="btn btn-sm" id="btnLeaveRoom">← Quitter</button>
+        <div class="room-title-block">
+          <h2 id="roomTitle">—</h2>
+          <span id="roomSubtitle">—</span>
+        </div>
+        <span id="roomPlatformBadge" class="badge"></span>
+        <span id="roomVisibilityBadge" class="badge"></span>
+      </div>
+
+      <div class="room-header-right">
+        <button class="btn btn-sm" id="btnToggleDeviceMode" title="Tester la limite de caméras PC (28) vs Mobile/Tablette (4)">
+          💻 Mode PC (max 28)
+        </button>
+        <div class="timer-pill" id="roomTimerPill" title="Temps restant avant destruction automatique">
+          ⏱ Fin : <span id="roomTimerText">00:00</span>
+        </div>
+        <button class="btn btn-gold btn-sm" id="btnCopyInvite">🔗 Inviter des amis</button>
+        <button class="btn btn-danger btn-sm hidden" id="btnEndRoomNow">Terminer & détruire</button>
+      </div>
+    </div>
+
+    <div class="room-layout">
+      <!-- Left: Video + Participants grid -->
+      <div class="stage-column">
+        <div class="player-shell" id="playerShell">
+          <canvas id="demoCanvas" width="1280" height="720"></canvas>
+          <video id="localVideoPlayer" class="hidden" playsinline controls></video>
+          <iframe id="embedPlayer" class="hidden" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
+          <!-- Stream loading / error diagnostic banner -->
+          <div id="streamErrorBanner" class="sync-overlay hidden">
+            <div class="sync-card">
+              <span class="badge badge-live">PROBLÈME DE LECTURE</span>
+              <h3 id="streamErrorTitle">Ce flux ne peut pas se lire ici</h3>
+              <p id="streamErrorMsg" class="form-hint" style="max-width:48ch;margin:0 auto 14px;color:#e2e8f0;"></p>
+              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+                <a class="btn btn-gold btn-sm hidden" id="streamErrorExternal" href="#" target="_blank" rel="noopener">↗ Ouvrir le lien directement</a>
+                <button class="btn btn-primary btn-sm" id="btnErrorRetryFile">📁 Lire un fichier local (.mp4)</button>
+                <button class="btn btn-sm" id="btnErrorBackDemo">🎬 Retour à la démo</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- External Sync Companion Overlay (Netflix / Prime / beIN / Sky) -->
+          <div id="syncOverlay" class="sync-overlay hidden">
+            <div class="sync-card">
+              <span class="badge badge-ok" id="syncPlatformLabel">MODE SYNCHRO OFFICIEL</span>
+              <h3 id="syncTitle">Lecture synchronisée multi-comptes</h3>
+              <p class="form-hint" style="max-width:46ch;margin:0 auto 14px;">
+                Chaque participant ouvre le film ou le match sur son propre compte officiel, puis vous appuyez tous sur <strong>Play</strong> à la fin du compte à rebours synchronisé.
+              </p>
+              <div class="sync-countdown" id="syncCountdown">00:00:00</div>
+              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px;">
+                <a class="btn btn-gold btn-sm" id="syncOpenPlatform" href="#" target="_blank" rel="noopener">↗ Ouvrir la plateforme</a>
+                <button class="btn btn-primary btn-sm" id="btnTriggerSync321">⏱ Lancer 3-2-1 Synchro</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="player-overlay-top">
+            <span class="badge badge-live" id="playerLiveBadge">SYNCHRONISÉ EN DIRECT</span>
+            <div class="active-speaker-pip hidden" id="activeSpeakerPip">
+              <div class="avatar" id="speakerAvatar" style="background:#10b981;">Y</div>
+              <span id="speakerText">Yassine parle…</span>
+            </div>
+          </div>
+
+          <div class="floating-reactions" id="floatingReactions"></div>
+        </div>
+
+        <!-- Controls docked BELOW player so native video/YouTube controls are never blocked -->
+        <div class="player-controls-dock" id="playerControlsBar">
+          <input type="range" min="0" max="100" value="15" class="seek-bar" id="seekBar" />
+          <div class="controls-row">
+            <div class="controls-group">
+              <button class="btn btn-sm" id="btnPlayPause">⏸ Pause</button>
+              <button class="btn btn-sm" id="btnMuteVideo">🔊 Son vidéo</button>
+              <button class="btn btn-sm btn-primary" id="btnOpenStreamSource">📡 Source Streaming</button>
+              <button class="btn btn-sm" id="btnScreenShare">🖥 Partager écran</button>
+            </div>
+            <div class="controls-group">
+              <button class="btn btn-sm" id="btnToggleMic">🎤 Micro OFF</button>
+              <button class="btn btn-sm" id="btnToggleCam">📷 Cam OFF</button>
+              <button class="btn btn-sm btn-gold" id="btnSimSpeak" title="Simuler une prise de parole avec activation auto de la caméra">
+                🗣 Simuler parole
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stream source quick bar -->
+        <div class="stream-toolbar" id="streamToolbar">
+          <div class="stream-toolbar-left">
+            <span class="badge badge-ok" id="activeSourceBadge">Source : Démo animée</span>
+            <button class="btn btn-sm" id="btnQuickSyncMode">🔗 Mode Synchro Netflix / Disney+ / Prime / beIN / Sky</button>
+            <label class="btn btn-sm" style="cursor:pointer;">
+              📁 Vidéo locale (.mp4)
+              <input type="file" id="localVideoInput" accept="video/*" class="hidden" />
+            </label>
+          </div>
+          <div class="stream-toolbar-right">
+            <a class="btn btn-sm btn-gold hidden" id="btnOpenCurrentYt" href="#" target="_blank" rel="noopener">↗ Ouvrir sur YouTube</a>
+            <button class="btn btn-sm" id="btnBackToDemo">🎬 Démo</button>
+          </div>
+        </div>
+        <div id="ytEmbedTip" class="overflow-bar hidden" style="margin-top:0;">
+          <span>💡 Si YouTube affiche <strong>« Cette vidéo n’est pas disponible »</strong>, le propriétaire de cette vidéo bloque l’intégration externe (fréquent pour les matchs, musiques et films). Cliquez sur <strong>« Ouvrir sur YouTube »</strong> puis <strong>« Partager écran »</strong> → choisissez l’onglet YouTube !</span>
+        </div>
+
+        <!-- Participant video tiles -->
+        <div class="tiles-section">
+          <div class="tiles-head">
+            <div>
+              <h3>Mini-écrans vidéo / audio</h3>
+              <span class="form-hint" id="tilesSummary">Affichage : 0 / 28 caméras</span>
+            </div>
+            <div class="controls-group">
+              <button class="btn btn-sm" id="btnAddSimUser">+ Ajouter un ami (démo)</button>
+              <button class="btn btn-sm" id="btnFillMany" title="Tester le dépassement de la limite 28 PC / 4 mobile">Remplir à 32</button>
+              <span class="badge badge-ok" id="vadBadge">Auto-cam à la parole : ACTIF</span>
+            </div>
+          </div>
+          <div id="tilesGrid" class="tiles-grid mode-desktop"></div>
+          <div id="overflowBar" class="overflow-bar hidden"></div>
+        </div>
+      </div>
+
+      <!-- Right: Chat / Participants / Admin -->
+      <aside class="side-panel">
+        <div class="side-tabs">
+          <button class="side-tab active" data-tab="chat">💬 Chat</button>
+          <button class="side-tab" data-tab="members">👥 Membres (<span id="membersCount">0</span>)</button>
+          <button class="side-tab" data-tab="admin">🛡 Admin</button>
+        </div>
+
+        <div id="tabChat" class="side-body"></div>
+        <div id="tabMembers" class="side-body hidden"></div>
+        <div id="tabAdmin" class="side-body hidden"></div>
+
+        <div class="reactions-bar">
+          <button class="react-btn" data-emoji="⚽">⚽</button>
+          <button class="react-btn" data-emoji="🔥">🔥</button>
+          <button class="react-btn" data-emoji="😂">😂</button>
+          <button class="react-btn" data-emoji="👏">👏</button>
+          <button class="react-btn" data-emoji="❤️">❤️</button>
+          <button class="react-btn" data-emoji="🍿">🍿</button>
+        </div>
+
+        <form class="chat-form" id="chatForm">
+          <input class="input" id="chatInput" type="text" placeholder="Écrire un message…" autocomplete="off" />
+          <button class="btn btn-primary btn-sm" type="submit">Envoyer</button>
+        </form>
+      </aside>
+    </div>
+  </section>
+
+  <!-- MODAL: AUTH -->
+  <div class="modal-backdrop hidden" id="authModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Compte ciné-supporteur.com</h3>
+        <button class="btn btn-ghost btn-sm" data-close="authModal">✕</button>
+      </div>
+      <p class="form-hint" style="margin-bottom:14px;">
+        Chaque participant doit posséder un profil ciné-supporteur.com. Pour créer une room et inviter des amis sur une plateforme (Netflix, Disney+, Prime, beIN, Sky), au moins l’administrateur doit disposer d’un accès sur cette plateforme.
+      </p>
+      <form id="authForm">
+        <div class="field">
+          <label for="authName">Pseudo / Prénom</label>
+          <input class="input" id="authName" required placeholder="Ex : Imad" maxlength="24" />
+        </div>
+        <div class="field">
+          <label for="authEmail">Email</label>
+          <input class="input" id="authEmail" type="email" required placeholder="imad00829@gmail.com" />
+        </div>
+        <div class="field">
+          <label>Plateformes où vous avez un compte actif</label>
+          <div class="platform-checks">
+            <label class="check-card"><input type="checkbox" name="plat" value="netflix" checked /> Netflix</label>
+            <label class="check-card"><input type="checkbox" name="plat" value="disney" checked /> Disney+</label>
+            <label class="check-card"><input type="checkbox" name="plat" value="prime" checked /> Amazon Prime</label>
+            <label class="check-card"><input type="checkbox" name="plat" value="bein" checked /> beIN Sports</label>
+            <label class="check-card"><input type="checkbox" name="plat" value="sky" /> Sky Sports</label>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn" data-close="authModal">Annuler</button>
+          <button type="submit" class="btn btn-primary">Valider mon compte</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE ROOM -->
+  <div class="modal-backdrop hidden" id="createModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Créer une nouvelle room</h3>
+        <button class="btn btn-ghost btn-sm" data-close="createModal">✕</button>
+      </div>
+      <form id="createForm">
+        <div class="field">
+          <label for="createName">Nom du salon</label>
+          <input class="input" id="createName" required placeholder="Ex : Soirée Ligue des Champions avec la team" maxlength="60" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="createContent">Film ou Match</label>
+            <select class="select" id="createContent"></select>
+          </div>
+          <div class="field">
+            <label for="createPlatform">Plateforme source</label>
+            <select class="select" id="createPlatform">
+              <option value="netflix">Netflix</option>
+              <option value="disney">Disney+</option>
+              <option value="prime">Amazon Prime</option>
+              <option value="bein">beIN Sports</option>
+              <option value="sky">Sky Sports</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="createVisibility">Type de room</label>
+            <select class="select" id="createVisibility">
+              <option value="public">Publique (visible sur l’accueil)</option>
+              <option value="private">Privée (invitation admin obligatoire)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="createDuration">Durée avant auto-destruction</label>
+            <select class="select" id="createDuration">
+              <option value="120">2 minutes (démo rapide)</option>
+              <option value="300">5 minutes</option>
+              <option value="5400" selected>90 minutes (match)</option>
+              <option value="7200">120 minutes (film)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="createMaxUsers">Participants max</label>
+          <input class="input" id="createMaxUsers" type="number" min="2" max="100" value="28" />
+        </div>
+        <div class="field">
+          <label for="createRules">Règles du salon (modération admin)</label>
+          <input class="input" id="createRules" value="Respect mutuel, bonne ambiance, pas de spam." />
+        </div>
+        <div id="createPlatformWarn" class="form-hint" style="color:#fda4af; margin-bottom:12px;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn" data-close="createModal">Annuler</button>
+          <button type="submit" class="btn btn-primary">Lancer la room</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: STREAM SOURCE -->
+  <div class="modal-backdrop hidden" id="streamModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>📡 Choisir une source de Streaming</h3>
+        <button class="btn btn-ghost btn-sm" data-close="streamModal">✕</button>
+      </div>
+      <p class="form-hint" style="margin-bottom:14px;">
+        Lancez un flux vidéo direct (<code>.mp4</code>, <code>.webm</code>, <code>.m3u8</code> HLS), une vidéo / un live <strong>YouTube</strong>, le <strong>partage d’écran</strong> ou le <strong>Mode Synchro officiel</strong> (pour Netflix, Amazon Prime, beIN Sports et Sky).
+      </p>
+      <form id="streamUrlForm">
+        <div class="field">
+          <label for="streamUrlInput">Lien vidéo direct (.mp4 / .m3u8) ou YouTube</label>
+          <input class="input" id="streamUrlInput" type="url" placeholder="https://www.youtube.com/watch?v=... ou https://.../video.mp4" required />
+          <div class="form-hint">Le changement est synchronisé automatiquement avec les autres onglets dans la même room.</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+          <button type="button" class="btn btn-sm btn-primary" data-preset-url="https://www.youtube.com/watch?v=aqz-KE-bpKQ">🐰 Big Buck Bunny (YouTube HD)</button>
+          <button type="button" class="btn btn-sm" data-preset-url="https://www.youtube.com/watch?v=eRsGyueVLvQ">🎬 Sintel — Film libre (YouTube)</button>
+          <button type="button" class="btn btn-sm" data-preset-url="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4">🎞 Clip test MP4 (MDN)</button>
+          <button type="button" class="btn btn-sm" id="btnStreamScreenFromModal">🖥 Partager mon écran</button>
+          <button type="button" class="btn btn-sm btn-gold" id="btnStreamSyncFromModal">🔗 Mode Synchro Plateforme</button>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn" data-close="streamModal">Annuler</button>
+          <button type="submit" class="btn btn-primary">Diffuser dans la room</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: INVITE FRIENDS -->
+  <div class="modal-backdrop hidden" id="inviteModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>🔗 Inviter des amis dans la room</h3>
+        <button class="btn btn-ghost btn-sm" data-close="inviteModal">✕</button>
+      </div>
+      <div id="inviteCodeBox" class="panel-card" style="text-align:center;margin-bottom:14px;">
+        <span class="form-hint">Code d’invitation</span>
+        <div id="inviteCodeBig" style="font-size:32px;font-weight:900;letter-spacing:0.12em;color:var(--accent-cine);margin:6px 0;">—</div>
+        <button type="button" class="btn btn-sm" id="btnCopyCodeOnly">📋 Copier le code</button>
+      </div>
+      <div class="field">
+        <label for="inviteLinkInput">Lien d’invitation</label>
+        <div class="join-code-row">
+          <input class="input" id="inviteLinkInput" type="text" readonly />
+          <button type="button" class="btn btn-primary btn-sm" id="btnCopyInviteLink">Copier</button>
+        </div>
+        <div class="form-hint" style="margin-top:6px;">
+          Astuce : sur votre PC, ce lien fonctionne entre onglets. Pour inviter des amis depuis d’autres téléphones/villes, mettez le serveur en ligne (voir <code>render.yaml</code> / <code>Dockerfile</code>).
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:14px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn btn-gold" id="btnShareWhatsApp" href="#" target="_blank" rel="noopener">📲 WhatsApp</a>
+          <a class="btn btn-primary" id="btnShareEmail" href="#">📧 Envoyer par Email</a>
+        </div>
+        <button type="button" class="btn" data-close="inviteModal">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INFO PLATEFORMES & DRM -->
+  <div class="modal-backdrop hidden" id="infoModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Intégrations Plateformes & Architecture</h3>
+        <button class="btn btn-ghost btn-sm" data-close="infoModal">✕</button>
+      </div>
+      <div style="font-size:13.5px; color:#cbd5e1; display:flex; flex-direction:column; gap:10px;">
+        <p style="margin:0;">
+          <strong>1. Ce prototype fonctionne immédiatement</strong> : ouvrez deux onglets sur cette même page pour tester la <strong>synchronisation en temps réel</strong> (lecture/pause, chat, réactions, modération admin et destruction automatique de la room) via <code>BroadcastChannel</code>.
+        </p>
+        <p style="margin:0;">
+          <strong>2. Netflix, Amazon Prime, beIN Sports & Sky</strong> : ces services protègent leurs flux vidéo par DRM (Widevine/FairPlay). En production, la bonne approche légale est la <strong>lecture synchronisée</strong> (chaque utilisateur lance le flux avec sa session ou un partenariat officiel/API), ou l’hébergement de contenu sous licence. Ici, un lecteur en direct simulé est inclus et vous pouvez aussi charger une <strong>vidéo locale (.mp4/.webm)</strong>.
+        </p>
+        <p style="margin:0;">
+          <strong>3. Règles du cahier des charges implémentées :</strong>
+        </p>
+        <ul style="margin:0; padding-left:18px; line-height:1.6;">
+          <li>Rooms publiques sur l’accueil & rooms privées par code d’invitation admin.</li>
+          <li>Limite d’affichage : <strong>28 caméras sur PC</strong>, <strong>4 sur smartphone/tablette</strong> (les autres participent via audio/chat).</li>
+          <li><strong>Auto-activation caméra</strong> dès qu’un participant parle (détection micro réelle via Web Audio API + bouton de simulation).</li>
+          <li><strong>Seul l’administrateur</strong> peut ajouter/accepter ou expulser un membre.</li>
+          <li><strong>Destruction automatique</strong> de la room en fin de match ou de film.</li>
+          <li><strong>Synchronisation</strong> multi-sources (vidéo locale, lien direct, YouTube, partage d’écran et Mode Synchro avec extension Chrome).</li>
+        </ul>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+        <button class="btn btn-primary" data-close="infoModal">Compris</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROOM DESTRUCTION OVERLAY -->
+  <div class="destroy-overlay hidden" id="destroyOverlay">
+    <div class="destroy-box">
+      <span class="badge badge-live">FIN DU PROGRAMME</span>
+      <h2 style="margin:12px 0 6px;">Destruction automatique de la room</h2>
+      <p style="margin:0; color:#cbd5e1; font-size:14px;">
+        Le film ou le match est terminé. Conformément aux règles de <strong>ciné-supporteur.com</strong>, ce salon et ses données temporaires sont détruits.
+      </p>
+      <div class="destroy-count" id="destroyCount">3</div>
+      <p class="form-hint">Redirection vers l’accueil…</p>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="data.js?v=8"></script>
+  <script src="app.js?v=8"></script>
+</body>
+</html>
